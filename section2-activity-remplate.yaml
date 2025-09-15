@@ -1,0 +1,68 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Section-2 Activity Template.
+Resources:
+  ActivityVPC:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: 10.0.0.0/16
+      Tags:
+        - Key: Name
+          Value: ActivityVPC
+  ActivitySubnet:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref ActivityVPC
+      CidrBlock: 10.0.1.0/24
+      MapPublicIpOnLaunch: true
+      AvailabilityZone: !Select [ 0, !GetAZs '' ]
+  AcitivityRouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref ActivityVPC
+  ActivityInternetGateway:
+    Type: AWS::EC2::InternetGateway
+    Properties:
+      Tags:
+        - Key: Name
+          Value: ActivityIGW
+  AcitivityGatewayAttachment:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties:
+      VpcId: !Ref ActivityVPC
+      InternetGatewayId: !Ref ActivityInternetGateway
+  InternetRoute:
+    Type: AWS::EC2::Route
+    DependsOn: AcitivityGatewayAttachment
+    Properties:
+      RouteTableId: !Ref AcitivityRouteTable
+      GatewayId: !Ref ActivityInternetGateway
+      DestinationCidrBlock: 0.0.0.0/0
+  ActivitySubnetRouteTableAssociation:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref ActivitySubnet
+      RouteTableId: !Ref AcitivityRouteTable
+  ActivityInstance:
+    Type: AWS::EC2::Instance
+    DependsOn:
+      - ActivitySubnetRouteTableAssociation
+      - InternetRoute
+    Properties:
+      ImageId: ami-09f66875d9d9c6f79
+      InstanceType: t2.micro
+      SubnetId: !Ref ActivitySubnet
+      SecurityGroupIds:
+        - !Ref ActivitySecurityGroup
+      Tags:
+        - Key: Name
+          Value: ActivityInstance
+  ActivitySecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Enable ping via ICMP
+      VpcId: !Ref ActivityVPC
+      SecurityGroupIngress:
+        - IpProtocol: icmp
+          FromPort: -1
+          ToPort: -1
+          CidrIp: '0.0.0.0/0'

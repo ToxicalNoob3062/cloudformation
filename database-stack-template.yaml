@@ -1,0 +1,84 @@
+AWSTemplateFormatVersion: 2010-09-09
+Description: A sample database stack for the AWS CloudFormation Step by Step course series
+Parameters:
+  DBInstanceClass:
+    Description: The database instance type
+    Type: String
+    Default: db.t3.micro
+    AllowedValues:
+      - db.t4g.micro
+      - db.t3.micro
+      - db.t3.small
+      - db.t3.medium
+      - db.t2.micro
+      - db.t2.small
+      - db.t2.medium
+    ConstraintDescription: must be a valid and supported DB instance type
+  MasterUsername:
+    Description: The database admin account username
+    Type: String
+    MinLength: 1
+    MaxLength: 16
+    Default: dbadmin
+    AllowedPattern: '[a-zA-Z][a-zA-Z0-9]*'
+    ConstraintDescription: must begin with a letter and contain only alphanumeric characters.
+  MasterUserPassword:
+    Description: The database admin account password
+    Type: String
+    MinLength: 8
+    MaxLength: 41
+    NoEcho: true
+    Default: 12345678
+    AllowedPattern: '[a-zA-Z0-9]*'
+    ConstraintDescription: must contain only alphanumeric characters.
+  AllocatedStorage:
+    Description: The size of the database (Gb)
+    Type: Number
+    Default: 20
+    MinValue: 5
+    MaxValue: 1024
+    ConstraintDescription: must be between 5 and 1024Gb.
+  MultiAZ:
+    Description: Create a Multi-AZ database instance
+    Type: String
+    AllowedValues:
+      - true
+      - false
+    Default: false
+    ConstraintDescription: must be either true or false.
+Resources:
+  # Please replace the VpcId property's value with the ID of your default VPC!
+  DbSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      VpcId: vpc-07d61c4064e1af740
+      GroupDescription: 'Database instances security group'
+      SecurityGroupIngress:
+        - 
+          CidrIp: 0.0.0.0/0
+          FromPort: 3306
+          ToPort: 3306
+          IpProtocol: tcp
+
+  # Please replace the SubnetIds property's value with a list of your default subnet IDs!
+  DbSubnetGroup:
+    Type: AWS::RDS::DBSubnetGroup
+    Properties:
+      DBSubnetGroupDescription: The subnets to launch DB instances
+      SubnetIds: [ subnet-003baff457020174e, subnet-05f6e4135d83eead7, subnet-0040f533674fe8b68 ]
+
+  DatabaseInstance:
+    Type: AWS::RDS::DBInstance
+    DeletionPolicy: Delete
+    Properties:
+      AllocatedStorage: !Ref AllocatedStorage
+      BackupRetentionPeriod: 0
+      DBInstanceClass: !Ref DBInstanceClass
+      Engine: mysql
+      MasterUsername: !Ref MasterUsername
+      MasterUserPassword: !Ref MasterUserPassword
+      MultiAZ: !Ref MultiAZ
+      PubliclyAccessible: true
+      DBSubnetGroupName: !Ref DbSubnetGroup
+      VPCSecurityGroups:
+        - !Ref DbSecurityGroup
